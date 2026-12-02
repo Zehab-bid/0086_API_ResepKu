@@ -6,6 +6,7 @@ const pool = require('./config/database');
 // Import routes
 const authRoutes = require('./routes/auth');
 const categoryRoutes = require('./routes/categories');
+const recipeRoutes = require('./routes/recipes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,6 +18,7 @@ app.use(express.json());                // parse body JSON
 // ===== Routes =====
 app.use('/auth', authRoutes);
 app.use('/categories', categoryRoutes);
+app.use('/recipes', recipeRoutes);
 
 // Route health-check
 app.get('/', (req, res) => {
