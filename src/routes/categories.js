@@ -7,7 +7,9 @@ const router = express.Router();
 const {
   getCategories,
   getCategoryById,
-  createCategory
+  createCategory,
+  updateCategory,
+  deleteCategory
 } = require('../controllers/categoryController');
 const { verifyToken, requireRole } = require('../middleware/auth');
 
@@ -15,7 +17,9 @@ const { verifyToken, requireRole } = require('../middleware/auth');
 router.get('/', verifyToken, getCategories);
 router.get('/:id', verifyToken, getCategoryById);
 
-// Tambah kategori khusus admin
+// Tambah, ubah, dan hapus kategori khusus admin
 router.post('/', verifyToken, requireRole('admin'), createCategory);
+router.put('/:id', verifyToken, requireRole('admin'), updateCategory);
+router.delete('/:id', verifyToken, requireRole('admin'), deleteCategory);
 
 module.exports = router;
