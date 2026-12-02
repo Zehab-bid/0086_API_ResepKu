@@ -143,3 +143,113 @@ Content-Type: {{contentType}}
 }
 
 ###
+
+### ============================================================
+### KATEGORI (Minggu 2)
+### Gunakan @adminToken dari loginAdmin dan @userToken dari login user biasa
+### ============================================================
+
+@adminToken = GANTI_DENGAN_ACCESS_TOKEN_ADMIN
+@userToken = GANTI_DENGAN_ACCESS_TOKEN_USER
+
+### GET /categories - Ambil semua kategori (urut A-Z + recipe_count)
+GET {{base}}/categories
+Authorization: Bearer {{userToken}}
+
+###
+
+### GET /categories?q= - Cari kategori berdasarkan nama
+GET {{base}}/categories?q=makan
+Authorization: Bearer {{userToken}}
+
+###
+
+### GET /categories/:id - Detail 1 kategori
+GET {{base}}/categories/1
+Authorization: Bearer {{userToken}}
+
+###
+
+### POST /categories - Tambah kategori (admin -> 201)
+POST {{base}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama": "Camilan",
+  "deskripsi": "Aneka gorengan, keripik, dan kue kering"
+}
+
+###
+
+### POST /categories - Ditolak untuk user biasa (harus 403)
+POST {{base}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "nama": "Kategori Ilegal",
+  "deskripsi": "Seharusnya ditolak 403"
+}
+
+###
+
+### POST /categories - Validasi gagal (nama kosong / > 50 karakter -> 400)
+POST {{base}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama": "",
+  "deskripsi": "Nama tidak boleh kosong"
+}
+
+###
+
+### POST /categories - Duplikat nama (harus 409)
+POST {{base}}/categories
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama": "Sarapan",
+  "deskripsi": "Sudah ada sebelumnya"
+}
+
+###
+
+### PUT /categories/:id - Ubah kategori (admin -> 200)
+PUT {{base}}/categories/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama": "Sarapan Pagi",
+  "deskripsi": "Menu sehat untuk mengawali hari"
+}
+
+###
+
+### PUT /categories/:id - Ditolak untuk user biasa (harus 403)
+PUT {{base}}/categories/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "nama": "Ubah Paksa",
+  "deskripsi": "Seharusnya ditolak 403"
+}
+
+###
+
+### DELETE /categories/:id - Ditolak untuk user biasa (harus 403)
+DELETE {{base}}/categories/1
+Authorization: Bearer {{userToken}}
+
+###
+
+### DELETE /categories/:id - Hapus kategori (admin -> 200, atau 409 jika dipakai resep)
+DELETE {{base}}/categories/6
+Authorization: Bearer {{adminToken}}
+
+###
