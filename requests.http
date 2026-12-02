@@ -253,3 +253,95 @@ DELETE {{base}}/categories/6
 Authorization: Bearer {{adminToken}}
 
 ###
+
+### ============================================================
+### RESEP (Minggu 3)
+### ============================================================
+
+### GET /recipes - Ambil resep (publik + milik sendiri; admin melihat semua)
+GET {{base}}/recipes
+Authorization: Bearer {{userToken}}
+
+###
+
+### GET /recipes?q= - Cari resep berdasarkan judul atau nama bahan
+GET {{base}}/recipes?q=nasi
+Authorization: Bearer {{userToken}}
+
+###
+
+### GET /recipes?category=1&mine=true - Filter kategori dan hanya resep saya
+GET {{base}}/recipes?category=1&mine=true
+Authorization: Bearer {{adminToken}}
+
+###
+
+### GET /recipes/:id - Detail resep
+GET {{base}}/recipes/1
+Authorization: Bearer {{userToken}}
+
+###
+
+### POST /recipes - Tambah resep baru (user login -> 201)
+POST {{base}}/recipes
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "judul": "Ayam Bakar Madu",
+  "category_id": 2,
+  "deskripsi": "Ayam bakar gurih manis dengan olesan madu dan kecap",
+  "langkah": "1. Ungkep ayam dengan bumbu halus.\n2. Olesi campuran madu dan kecap.\n3. Bakar hingga matang kecokelatan.",
+  "durasi_menit": 45,
+  "porsi": 4,
+  "kesulitan": "Sedang",
+  "is_public": true
+}
+
+###
+
+### PUT /recipes/:id - Ubah resep milik sendiri (pemilik -> 200)
+PUT {{base}}/recipes/4
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "judul": "Ayam Bakar Madu Spesial",
+  "category_id": 2,
+  "deskripsi": "Ayam bakar dengan bumbu meresap dan olesan mentega madu",
+  "langkah": "1. Marinasi ayam.\n2. Ungkep hingga empuk.\n3. Bakar sambil diolesi madu.",
+  "durasi_menit": 50,
+  "porsi": 4,
+  "kesulitan": "Sedang",
+  "is_public": false
+}
+
+###
+
+### PUT /recipes/:id - Ditolak jika bukan pemilik (403)
+PUT {{base}}/recipes/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "judul": "Coba Ubah Resep Admin",
+  "category_id": 1,
+  "durasi_menit": 15,
+  "porsi": 2,
+  "kesulitan": "Mudah",
+  "is_public": true
+}
+
+###
+
+### DELETE /recipes/:id - Ditolak jika user biasa hapus resep milik admin (403)
+DELETE {{base}}/recipes/1
+Authorization: Bearer {{userToken}}
+
+###
+
+### DELETE /recipes/:id - Hapus resep (pemilik atau admin -> 200)
+DELETE {{base}}/recipes/4
+Authorization: Bearer {{adminToken}}
+
+###

@@ -273,8 +273,97 @@ async function createRecipe(req, res) {
   }
 }
 
+// ============================================================
+// PUT /recipes/:id
+// HANYA pemilik resep yang boleh mengubah.
+// ============================================================
+async function updateRecipe(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID resep tidak valid', 400);
+  }
+
+  try {
+    const existing = await findRecipeWithJoins(id);
+    if (!existing) {
+      return err(res, 'Resep tidak ditemukan', 404);
+    }
+
+    if (existing.user_id !== req.user.id) {
+      return err(res, 'Hanya pembuat resep yang dapat mengubah resep ini', 403);
+    }
+
+    const { error, data } = validateRecipeInput(req.body);
+    if (error) {
+      return err(res, error, 400);
+    }
+
+    const [categories] = await pool.execute(
+      'SELECT id FROM categories WHERE id = ?',
+      [data.category_id]
+    );
+    if (categories.length === 0) {
+      return err(res, 'Kategori tidak ditemukan', 400);
+    }
+
+    await pool.execute(
+      `UPDATE recipes
+       SET category_id = ?, judul = ?, deskripsi = ?, langkah = ?,
+           durasi_menit = ?, porsi = ?, kesulitan = ?, is_public = ?
+       WHERE id = ?`,
+      [
+        data.category_id,
+        data.judul,
+        data.deskripsi,
+        data.langkah,
+        data.durasi_menit,
+        data.porsi,
+        data.kesulitan,
+        data.is_public ? 1 : 0,
+        id
+      ]
+    );
+
+    const updated = await findRecipeWithJoins(id);
+    return ok(res, updated, 'Resep berhasil diperbarui');
+  } catch (e) {
+    console.error('updateRecipe error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
+// ============================================================
+// DELETE /recipes/:id
+// Pemilik resep ATAU admin. Bahan ikut terhapus otomatis (ON DELETE CASCADE).
+// ============================================================
+async function deleteRecipe(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID resep tidak valid', 400);
+  }
+
+  try {
+    const existing = await findRecipeWithJoins(id);
+    if (!existing) {
+      return err(res, 'Resep tidak ditemukan', 404);
+    }
+
+    if (existing.user_id !== req.user.id && req.user.role !== 'admin') {
+      return err(res, 'Anda tidak memiliki izin untuk menghapus resep ini', 403);
+    }
+
+    await pool.execute('DELETE FROM recipes WHERE id = ?', [id]);
+    return ok(res, null, 'Resep berhasil dihapus');
+  } catch (e) {
+    console.error('deleteRecipe error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getRecipes,
   getRecipeById,
-  createRecipe
+  createRecipe,
+  updateRecipe,
+  deleteRecipe
 };
