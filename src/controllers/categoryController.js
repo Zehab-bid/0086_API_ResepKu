@@ -15,6 +15,37 @@ function formatCategory(row) {
   };
 }
 
+/**
+ * Validasi payload create/update kategori.
+ * Mengembalikan { error, nama, deskripsi } agar logika validasi tidak duplikat.
+ */
+function validateCategoryInput(body) {
+  const rawNama = body?.nama;
+  const rawDeskripsi = body?.deskripsi;
+
+  if (typeof rawNama !== 'string' || rawNama.trim().length === 0) {
+    return { error: 'Nama kategori wajib diisi' };
+  }
+  const nama = rawNama.trim();
+  if (nama.length > 50) {
+    return { error: 'Nama kategori maksimal 50 karakter' };
+  }
+
+  let deskripsi = null;
+  if (rawDeskripsi !== undefined && rawDeskripsi !== null) {
+    if (typeof rawDeskripsi !== 'string') {
+      return { error: 'Deskripsi kategori harus berupa teks' };
+    }
+    const trimmedDesc = rawDeskripsi.trim();
+    if (trimmedDesc.length > 255) {
+      return { error: 'Deskripsi kategori maksimal 255 karakter' };
+    }
+    deskripsi = trimmedDesc.length > 0 ? trimmedDesc : null;
+  }
+
+  return { error: null, nama, deskripsi };
+}
+
 // ============================================================
 // GET /categories?q=
 // Semua user login. Cari berdasarkan nama (opsional), urut A-Z,
@@ -77,7 +108,48 @@ async function getCategoryById(req, res) {
   }
 }
 
+// ============================================================
+// POST /categories
+// Hanya admin. Tambah kategori baru dengan nama unik.
+// ============================================================
+async function createCategory(req, res) {
+  const { error, nama, deskripsi } = validateCategoryInput(req.body);
+  if (error) {
+    return err(res, error, 400);
+  }
+
+  try {
+    // Cek duplikasi nama (case-insensitive)
+    const [existing] = await pool.execute(
+      'SELECT id FROM categories WHERE LOWER(nama) = LOWER(?)',
+      [nama]
+    );
+    if (existing.length > 0) {
+      return err(res, 'Nama kategori sudah ada', 409);
+    }
+
+    const [result] = await pool.execute(
+      'INSERT INTO categories (nama, deskripsi) VALUES (?, ?)',
+      [nama, deskripsi]
+    );
+
+    return ok(
+      res,
+      { id: result.insertId, nama, deskripsi, recipe_count: 0 },
+      'Kategori berhasil ditambahkan',
+      201
+    );
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') {
+      return err(res, 'Nama kategori sudah ada', 409);
+    }
+    console.error('createCategory error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getCategories,
-  getCategoryById
+  getCategoryById,
+  createCategory
 };

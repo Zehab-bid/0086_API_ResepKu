@@ -4,11 +4,18 @@
 // ============================================================
 const express = require('express');
 const router = express.Router();
-const { getCategories, getCategoryById } = require('../controllers/categoryController');
-const { verifyToken } = require('../middleware/auth');
+const {
+  getCategories,
+  getCategoryById,
+  createCategory
+} = require('../controllers/categoryController');
+const { verifyToken, requireRole } = require('../middleware/auth');
 
 // Semua endpoint kategori mewajibkan user sudah login
 router.get('/', verifyToken, getCategories);
 router.get('/:id', verifyToken, getCategoryById);
+
+// Tambah kategori khusus admin
+router.post('/', verifyToken, requireRole('admin'), createCategory);
 
 module.exports = router;
