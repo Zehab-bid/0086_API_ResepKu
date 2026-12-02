@@ -4,10 +4,15 @@
 // ============================================================
 const express = require('express');
 const router = express.Router();
-const { getRecipes, getRecipeById } = require('../controllers/recipeController');
+const {
+  getRecipes,
+  getRecipeById,
+  createRecipe
+} = require('../controllers/recipeController');
 const { verifyToken } = require('../middleware/auth');
 
 router.get('/', verifyToken, getRecipes);
 router.get('/:id', verifyToken, getRecipeById);
+router.post('/', verifyToken, createRecipe);
 
 module.exports = router;

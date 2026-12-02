@@ -38,8 +38,92 @@ function formatRecipe(row) {
 }
 
 function parsePositiveId(rawId) {
+  if (typeof rawId === 'boolean' || rawId === null || rawId === undefined || String(rawId).trim() === '') {
+    return null;
+  }
   const id = Number(rawId);
   return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * Validasi payload tambah / ubah resep.
+ * Mengembalikan { error, data } agar tidak ada duplikasi validasi antara POST dan PUT.
+ */
+function validateRecipeInput(body) {
+  const {
+    judul,
+    category_id,
+    deskripsi,
+    langkah,
+    durasi_menit,
+    porsi,
+    kesulitan,
+    is_public
+  } = body || {};
+
+  if (typeof judul !== 'string' || judul.trim().length === 0) {
+    return { error: 'Judul resep wajib diisi' };
+  }
+  const cleanJudul = judul.trim();
+  if (cleanJudul.length > 120) {
+    return { error: 'Judul resep maksimal 120 karakter' };
+  }
+
+  const categoryId = parsePositiveId(category_id);
+  if (!categoryId) {
+    return { error: 'Kategori wajib dipilih' };
+  }
+
+  const durasi = parsePositiveId(durasi_menit);
+  if (!durasi) {
+    return { error: 'Durasi memasak harus bilangan bulat minimal 1 menit' };
+  }
+
+  const porsiNum = parsePositiveId(porsi);
+  if (!porsiNum) {
+    return { error: 'Porsi harus bilangan bulat minimal 1' };
+  }
+
+  if (typeof kesulitan !== 'string' || !DIFFICULTY_MAP[kesulitan.trim().toLowerCase()]) {
+    return { error: 'Kesulitan harus salah satu dari Mudah, Sedang, atau Sulit' };
+  }
+  const normalizedDifficulty = kesulitan.trim().toLowerCase();
+
+  if (typeof is_public !== 'boolean') {
+    return { error: 'Status publikasi (is_public) harus berupa boolean' };
+  }
+
+  let cleanDeskripsi = null;
+  if (deskripsi !== undefined && deskripsi !== null) {
+    if (typeof deskripsi !== 'string') {
+      return { error: 'Deskripsi harus berupa teks' };
+    }
+    const trimmed = deskripsi.trim();
+    cleanDeskripsi = trimmed.length > 0 ? trimmed : null;
+  }
+
+  let cleanLangkah = null;
+  if (langkah !== undefined && langkah !== null) {
+    if (typeof langkah !== 'string') {
+      return { error: 'Langkah memasak harus berupa teks' };
+    }
+    const trimmed = langkah.trim();
+    cleanLangkah = trimmed.length > 0 ? trimmed : null;
+  }
+
+  return {
+    error: null,
+    data: {
+      judul: cleanJudul,
+      category_id: categoryId,
+      deskripsi: cleanDeskripsi,
+      langkah: cleanLangkah,
+      durasi_menit: durasi,
+      porsi: porsiNum,
+      kesulitan: normalizedDifficulty,
+      is_public
+    }
+  };
 }
 
 const BASE_RECIPE_SELECT = `
@@ -144,7 +228,53 @@ async function getRecipeById(req, res) {
   }
 }
 
+// ============================================================
+// POST /recipes
+// Semua user login. Tambah resep baru (foto_url kosong di minggu 3).
+// ============================================================
+async function createRecipe(req, res) {
+  const { error, data } = validateRecipeInput(req.body);
+  if (error) {
+    return err(res, error, 400);
+  }
+
+  try {
+    // Pastikan category_id benar-benar ada di tabel categories
+    const [categories] = await pool.execute(
+      'SELECT id FROM categories WHERE id = ?',
+      [data.category_id]
+    );
+    if (categories.length === 0) {
+      return err(res, 'Kategori tidak ditemukan', 400);
+    }
+
+    const [result] = await pool.execute(
+      `INSERT INTO recipes
+       (user_id, category_id, judul, deskripsi, langkah, durasi_menit, porsi, kesulitan, foto_url, is_public)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+      [
+        req.user.id,
+        data.category_id,
+        data.judul,
+        data.deskripsi,
+        data.langkah,
+        data.durasi_menit,
+        data.porsi,
+        data.kesulitan,
+        data.is_public ? 1 : 0
+      ]
+    );
+
+    const created = await findRecipeWithJoins(result.insertId);
+    return ok(res, created, 'Resep berhasil ditambahkan', 201);
+  } catch (e) {
+    console.error('createRecipe error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getRecipes,
-  getRecipeById
+  getRecipeById,
+  createRecipe
 };
