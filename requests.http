@@ -345,3 +345,65 @@ DELETE {{base}}/recipes/4
 Authorization: Bearer {{adminToken}}
 
 ###
+
+### ============================================================
+### BAHAN RESEP (Minggu 4)
+### ============================================================
+
+### GET /recipes/:id/ingredients?q= - Daftar & cari bahan resep
+GET {{base}}/recipes/1/ingredients?q=
+Authorization: Bearer {{userToken}}
+
+###
+
+### POST /recipes/:id/ingredients - Tambah bahan (HANYA pemilik resep -> 201)
+POST {{base}}/recipes/1/ingredients
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama_bahan": "Bawang Putih",
+  "jumlah": "3",
+  "satuan": "siung",
+  "catatan": "Cincang halus"
+}
+
+###
+
+### PUT /ingredients/:id - Ubah bahan (HANYA pemilik resep -> 200)
+PUT {{base}}/ingredients/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama_bahan": "Bawang Putih Goreng",
+  "jumlah": "4",
+  "satuan": "siung",
+  "catatan": "Iris tipis lalu goreng"
+}
+
+###
+
+### DELETE /ingredients/:id - Hapus bahan (HANYA pemilik resep -> 200)
+DELETE {{base}}/ingredients/1
+Authorization: Bearer {{adminToken}}
+
+###
+
+### ============================================================
+### UPLOAD FOTO RESEP (Minggu 4)
+### ============================================================
+
+### POST /upload - Unggah foto JPG/PNG maks 2MB (multipart/form-data)
+POST {{base}}/upload
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=----ResepKuBoundary
+
+------ResepKuBoundary
+Content-Disposition: form-data; name="foto"; filename="contoh.jpg"
+Content-Type: image/jpeg
+
+< ./contoh.jpg
+------ResepKuBoundary--
+
+###

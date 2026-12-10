@@ -111,6 +111,18 @@ function validateRecipeInput(body) {
     cleanLangkah = trimmed.length > 0 ? trimmed : null;
   }
 
+  let cleanFotoUrl = null;
+  if (body?.foto_url !== undefined && body?.foto_url !== null) {
+    if (typeof body.foto_url !== 'string') {
+      return { error: 'URL foto harus berupa teks' };
+    }
+    const trimmedFoto = body.foto_url.trim();
+    if (trimmedFoto.length > 500) {
+      return { error: 'URL foto maksimal 500 karakter' };
+    }
+    cleanFotoUrl = trimmedFoto.length > 0 ? trimmedFoto : null;
+  }
+
   return {
     error: null,
     data: {
@@ -121,6 +133,7 @@ function validateRecipeInput(body) {
       durasi_menit: durasi,
       porsi: porsiNum,
       kesulitan: normalizedDifficulty,
+      foto_url: cleanFotoUrl,
       is_public
     }
   };
@@ -251,7 +264,7 @@ async function createRecipe(req, res) {
     const [result] = await pool.execute(
       `INSERT INTO recipes
        (user_id, category_id, judul, deskripsi, langkah, durasi_menit, porsi, kesulitan, foto_url, is_public)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         req.user.id,
         data.category_id,
@@ -261,6 +274,7 @@ async function createRecipe(req, res) {
         data.durasi_menit,
         data.porsi,
         data.kesulitan,
+        data.foto_url,
         data.is_public ? 1 : 0
       ]
     );
@@ -309,7 +323,7 @@ async function updateRecipe(req, res) {
     await pool.execute(
       `UPDATE recipes
        SET category_id = ?, judul = ?, deskripsi = ?, langkah = ?,
-           durasi_menit = ?, porsi = ?, kesulitan = ?, is_public = ?
+           durasi_menit = ?, porsi = ?, kesulitan = ?, foto_url = ?, is_public = ?
        WHERE id = ?`,
       [
         data.category_id,
@@ -319,6 +333,7 @@ async function updateRecipe(req, res) {
         data.durasi_menit,
         data.porsi,
         data.kesulitan,
+        data.foto_url,
         data.is_public ? 1 : 0,
         id
       ]
