@@ -11,10 +11,12 @@ const {
   updateRecipe,
   deleteRecipe
 } = require('../controllers/recipeController');
+const { getIngredients } = require('../controllers/ingredientController');
 const { verifyToken } = require('../middleware/auth');
 
 router.get('/', verifyToken, getRecipes);
 router.get('/:id', verifyToken, getRecipeById);
+router.get('/:id/ingredients', verifyToken, getIngredients);
 router.post('/', verifyToken, createRecipe);
 router.put('/:id', verifyToken, updateRecipe);
 router.delete('/:id', verifyToken, deleteRecipe);
