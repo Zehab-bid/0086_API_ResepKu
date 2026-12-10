@@ -13,6 +13,46 @@ function parsePositiveId(rawId) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/** Validasi field bahan untuk tambah dan ubah */
+function validateIngredientInput(body) {
+  const { nama_bahan, jumlah, satuan, catatan } = body || {};
+
+  if (typeof nama_bahan !== 'string' || nama_bahan.trim().length === 0) {
+    return { error: 'Nama bahan wajib diisi' };
+  }
+  const cleanNama = nama_bahan.trim();
+  if (cleanNama.length > 100) {
+    return { error: 'Nama bahan maksimal 100 karakter' };
+  }
+
+  const normalizeOptional = (val, label, maxLen) => {
+    if (val === undefined || val === null) return { value: null };
+    if (typeof val !== 'string') return { error: `${label} harus berupa teks` };
+    const trimmed = val.trim();
+    if (trimmed.length > maxLen) return { error: `${label} maksimal ${maxLen} karakter` };
+    return { value: trimmed.length > 0 ? trimmed : null };
+  };
+
+  const jml = normalizeOptional(jumlah, 'Jumlah', 30);
+  if (jml.error) return { error: jml.error };
+
+  const stn = normalizeOptional(satuan, 'Satuan', 30);
+  if (stn.error) return { error: stn.error };
+
+  const ctn = normalizeOptional(catatan, 'Catatan', 255);
+  if (ctn.error) return { error: ctn.error };
+
+  return {
+    error: null,
+    data: {
+      nama_bahan: cleanNama,
+      jumlah: jml.value,
+      satuan: stn.value,
+      catatan: ctn.value
+    }
+  };
+}
+
 // ============================================================
 // GET /recipes/:id/ingredients?q=
 // Semua user login yang berhak melihat resep (publik / pemilik / admin).
@@ -56,6 +96,55 @@ async function getIngredients(req, res) {
   }
 }
 
+// ============================================================
+// POST /recipes/:id/ingredients
+// HANYA pemilik resep.
+// ============================================================
+async function createIngredient(req, res) {
+  const recipeId = parsePositiveId(req.params.id);
+  if (!recipeId) {
+    return err(res, 'ID resep tidak valid', 400);
+  }
+
+  const { error, data } = validateIngredientInput(req.body);
+  if (error) {
+    return err(res, error, 400);
+  }
+
+  try {
+    const [recipes] = await pool.execute(
+      'SELECT id, user_id FROM recipes WHERE id = ?',
+      [recipeId]
+    );
+    if (recipes.length === 0) {
+      return err(res, 'Resep tidak ditemukan', 404);
+    }
+    if (recipes[0].user_id !== req.user.id) {
+      return err(res, 'Hanya pembuat resep yang dapat menambahkan bahan', 403);
+    }
+
+    const [result] = await pool.execute(
+      'INSERT INTO ingredients (recipe_id, nama_bahan, jumlah, satuan, catatan) VALUES (?, ?, ?, ?, ?)',
+      [recipeId, data.nama_bahan, data.jumlah, data.satuan, data.catatan]
+    );
+
+    return ok(
+      res,
+      {
+        id: result.insertId,
+        recipe_id: recipeId,
+        ...data
+      },
+      'Bahan berhasil ditambahkan',
+      201
+    );
+  } catch (e) {
+    console.error('createIngredient error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
-  getIngredients
+  getIngredients,
+  createIngredient
 };
