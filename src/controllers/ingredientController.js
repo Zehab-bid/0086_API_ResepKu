@@ -144,7 +144,88 @@ async function createIngredient(req, res) {
   }
 }
 
+// ============================================================
+// PUT /ingredients/:id
+// HANYA pemilik resep terkait (cek lewat JOIN ke recipes).
+// ============================================================
+async function updateIngredient(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID bahan tidak valid', 400);
+  }
+
+  const { error, data } = validateIngredientInput(req.body);
+  if (error) {
+    return err(res, error, 400);
+  }
+
+  try {
+    const [rows] = await pool.execute(
+      `SELECT i.id, i.recipe_id, r.user_id
+       FROM ingredients i
+       JOIN recipes r ON i.recipe_id = r.id
+       WHERE i.id = ?`,
+      [id]
+    );
+    if (rows.length === 0) {
+      return err(res, 'Bahan tidak ditemukan', 404);
+    }
+    if (rows[0].user_id !== req.user.id) {
+      return err(res, 'Hanya pembuat resep yang dapat mengubah bahan ini', 403);
+    }
+
+    await pool.execute(
+      'UPDATE ingredients SET nama_bahan = ?, jumlah = ?, satuan = ?, catatan = ? WHERE id = ?',
+      [data.nama_bahan, data.jumlah, data.satuan, data.catatan, id]
+    );
+
+    return ok(
+      res,
+      { id, recipe_id: rows[0].recipe_id, ...data },
+      'Bahan berhasil diperbarui'
+    );
+  } catch (e) {
+    console.error('updateIngredient error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
+// ============================================================
+// DELETE /ingredients/:id
+// HANYA pemilik resep terkait (cek lewat JOIN ke recipes).
+// ============================================================
+async function deleteIngredient(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID bahan tidak valid', 400);
+  }
+
+  try {
+    const [rows] = await pool.execute(
+      `SELECT i.id, r.user_id
+       FROM ingredients i
+       JOIN recipes r ON i.recipe_id = r.id
+       WHERE i.id = ?`,
+      [id]
+    );
+    if (rows.length === 0) {
+      return err(res, 'Bahan tidak ditemukan', 404);
+    }
+    if (rows[0].user_id !== req.user.id) {
+      return err(res, 'Hanya pembuat resep yang dapat menghapus bahan ini', 403);
+    }
+
+    await pool.execute('DELETE FROM ingredients WHERE id = ?', [id]);
+    return ok(res, null, 'Bahan berhasil dihapus');
+  } catch (e) {
+    console.error('deleteIngredient error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getIngredients,
-  createIngredient
+  createIngredient,
+  updateIngredient,
+  deleteIngredient
 };

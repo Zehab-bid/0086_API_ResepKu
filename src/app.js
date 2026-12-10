@@ -7,6 +7,7 @@ const pool = require('./config/database');
 const authRoutes = require('./routes/auth');
 const categoryRoutes = require('./routes/categories');
 const recipeRoutes = require('./routes/recipes');
+const ingredientRoutes = require('./routes/ingredients');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -19,6 +20,7 @@ app.use(express.json());                // parse body JSON
 app.use('/auth', authRoutes);
 app.use('/categories', categoryRoutes);
 app.use('/recipes', recipeRoutes);
+app.use('/ingredients', ingredientRoutes);
 
 // Route health-check
 app.get('/', (req, res) => {
