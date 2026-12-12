@@ -11,6 +11,7 @@ const categoryRoutes = require('./routes/categories');
 const recipeRoutes = require('./routes/recipes');
 const ingredientRoutes = require('./routes/ingredients');
 const uploadRoutes = require('./routes/upload');
+const collectionRoutes = require('./routes/collections');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -32,6 +33,7 @@ app.use('/categories', categoryRoutes);
 app.use('/recipes', recipeRoutes);
 app.use('/ingredients', ingredientRoutes);
 app.use('/upload', uploadRoutes);
+app.use('/collections', collectionRoutes);
 
 // Route health-check
 app.get('/', (req, res) => {
