@@ -65,7 +65,65 @@ async function getUserById(req, res) {
   }
 }
 
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// ============================================================
+// POST /users
+// HANYA admin. Buat user baru dengan role 'admin' atau 'user'.
+// ============================================================
+async function createUser(req, res) {
+  const { nama, email, password, role } = req.body || {};
+
+  if (typeof nama !== 'string' || nama.trim().length < 2) {
+    return err(res, 'Nama minimal 2 karakter', 400);
+  }
+  if (typeof email !== 'string' || !isValidEmail(email.trim())) {
+    return err(res, 'Format email tidak valid', 400);
+  }
+  if (typeof password !== 'string' || password.length < 8) {
+    return err(res, 'Password minimal 8 karakter', 400);
+  }
+  const cleanRole = typeof role === 'string' ? role.trim().toLowerCase() : 'user';
+  if (cleanRole !== 'admin' && cleanRole !== 'user') {
+    return err(res, 'Role harus admin atau user', 400);
+  }
+
+  const cleanNama = nama.trim();
+  const cleanEmail = email.trim().toLowerCase();
+
+  try {
+    const [existing] = await pool.execute(
+      'SELECT id FROM users WHERE email = ?',
+      [cleanEmail]
+    );
+    if (existing.length > 0) {
+      return err(res, 'Email sudah terdaftar', 409);
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const [result] = await pool.execute(
+      'INSERT INTO users (nama, email, password_hash, role) VALUES (?, ?, ?, ?)',
+      [cleanNama, cleanEmail, passwordHash, cleanRole]
+    );
+
+    const [created] = await pool.execute(
+      'SELECT id, nama, email, role, created_at FROM users WHERE id = ?',
+      [result.insertId]
+    );
+    return ok(res, created[0], 'Pengguna berhasil ditambahkan', 201);
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') {
+      return err(res, 'Email sudah terdaftar', 409);
+    }
+    console.error('createUser error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getUsers,
-  getUserById
+  getUserById,
+  createUser
 };

@@ -4,12 +4,13 @@
 // ============================================================
 const express = require('express');
 const router = express.Router();
-const { getUsers, getUserById } = require('../controllers/userController');
+const { getUsers, getUserById, createUser } = require('../controllers/userController');
 const { verifyToken, requireRole } = require('../middleware/auth');
 
 router.use(verifyToken, requireRole('admin'));
 
 router.get('/', getUsers);
 router.get('/:id', getUserById);
+router.post('/', createUser);
 
 module.exports = router;
