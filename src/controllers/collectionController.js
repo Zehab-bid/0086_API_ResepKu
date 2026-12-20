@@ -238,10 +238,120 @@ async function deleteCollection(req, res) {
   }
 }
 
+// ============================================================
+// POST /collections/:id/recipes
+// Login required, HANYA pemilik koleksi. Body: { recipe_id }.
+// Tolak 409 jika resep sudah ada di koleksi tersebut.
+// ============================================================
+async function addRecipeToCollection(req, res) {
+  const collectionId = parsePositiveId(req.params.id);
+  const recipeId = parsePositiveId(req.body?.recipe_id);
+
+  if (!collectionId) {
+    return err(res, 'ID koleksi tidak valid', 400);
+  }
+  if (!recipeId) {
+    return err(res, 'ID resep wajib diisi dan valid', 400);
+  }
+
+  try {
+    const [colRows] = await pool.execute(
+      'SELECT id, user_id FROM collections WHERE id = ?',
+      [collectionId]
+    );
+    if (colRows.length === 0) {
+      return err(res, 'Koleksi tidak ditemukan', 404);
+    }
+    if (colRows[0].user_id !== req.user.id) {
+      return err(res, 'Hanya pemilik koleksi yang dapat menambahkan resep', 403);
+    }
+
+    const [recRows] = await pool.execute(
+      'SELECT id, user_id, is_public FROM recipes WHERE id = ?',
+      [recipeId]
+    );
+    if (recRows.length === 0) {
+      return err(res, 'Resep tidak ditemukan', 404);
+    }
+
+    const recipe = recRows[0];
+    if (!recipe.is_public && recipe.user_id !== req.user.id && req.user.role !== 'admin') {
+      return err(res, 'Anda tidak memiliki akses ke resep privat ini', 403);
+    }
+
+    const [existing] = await pool.execute(
+      'SELECT collection_id FROM collection_recipes WHERE collection_id = ? AND recipe_id = ?',
+      [collectionId, recipeId]
+    );
+    if (existing.length > 0) {
+      return err(res, 'Resep sudah ada di dalam koleksi ini', 409);
+    }
+
+    await pool.execute(
+      'INSERT INTO collection_recipes (collection_id, recipe_id) VALUES (?, ?)',
+      [collectionId, recipeId]
+    );
+
+    return ok(
+      res,
+      { collection_id: collectionId, recipe_id: recipeId },
+      'Resep berhasil ditambahkan ke koleksi',
+      201
+    );
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') {
+      return err(res, 'Resep sudah ada di dalam koleksi ini', 409);
+    }
+    console.error('addRecipeToCollection error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
+// ============================================================
+// DELETE /collections/:id/recipes/:recipeId
+// Login required, HANYA pemilik koleksi.
+// ============================================================
+async function removeRecipeFromCollection(req, res) {
+  const collectionId = parsePositiveId(req.params.id);
+  const recipeId = parsePositiveId(req.params.recipeId);
+
+  if (!collectionId || !recipeId) {
+    return err(res, 'ID koleksi atau resep tidak valid', 400);
+  }
+
+  try {
+    const [colRows] = await pool.execute(
+      'SELECT id, user_id FROM collections WHERE id = ?',
+      [collectionId]
+    );
+    if (colRows.length === 0) {
+      return err(res, 'Koleksi tidak ditemukan', 404);
+    }
+    if (colRows[0].user_id !== req.user.id) {
+      return err(res, 'Hanya pemilik koleksi yang dapat mengeluarkan resep', 403);
+    }
+
+    const [result] = await pool.execute(
+      'DELETE FROM collection_recipes WHERE collection_id = ? AND recipe_id = ?',
+      [collectionId, recipeId]
+    );
+    if (result.affectedRows === 0) {
+      return err(res, 'Resep tidak ditemukan di dalam koleksi ini', 404);
+    }
+
+    return ok(res, null, 'Resep berhasil dikeluarkan dari koleksi');
+  } catch (e) {
+    console.error('removeRecipeFromCollection error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getCollections,
   getCollectionById,
   createCollection,
   updateCollection,
-  deleteCollection
+  deleteCollection,
+  addRecipeToCollection,
+  removeRecipeFromCollection
 };

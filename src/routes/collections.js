@@ -9,7 +9,9 @@ const {
   getCollectionById,
   createCollection,
   updateCollection,
-  deleteCollection
+  deleteCollection,
+  addRecipeToCollection,
+  removeRecipeFromCollection
 } = require('../controllers/collectionController');
 const { verifyToken } = require('../middleware/auth');
 
@@ -18,5 +20,7 @@ router.get('/:id', verifyToken, getCollectionById);
 router.post('/', verifyToken, createCollection);
 router.put('/:id', verifyToken, updateCollection);
 router.delete('/:id', verifyToken, deleteCollection);
+router.post('/:id/recipes', verifyToken, addRecipeToCollection);
+router.delete('/:id/recipes/:recipeId', verifyToken, removeRecipeFromCollection);
 
 module.exports = router;
