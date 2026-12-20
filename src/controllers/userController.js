@@ -122,8 +122,85 @@ async function createUser(req, res) {
   }
 }
 
+// ============================================================
+// PUT /users/:id
+// HANYA admin. Mengubah nama dan role (tidak mengubah password).
+// ============================================================
+async function updateUser(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID pengguna tidak valid', 400);
+  }
+
+  const { nama, role } = req.body || {};
+  if (typeof nama !== 'string' || nama.trim().length < 2) {
+    return err(res, 'Nama minimal 2 karakter', 400);
+  }
+  const cleanRole = typeof role === 'string' ? role.trim().toLowerCase() : '';
+  if (cleanRole !== 'admin' && cleanRole !== 'user') {
+    return err(res, 'Role harus admin atau user', 400);
+  }
+
+  try {
+    const [existing] = await pool.execute('SELECT id FROM users WHERE id = ?', [id]);
+    if (existing.length === 0) {
+      return err(res, 'Pengguna tidak ditemukan', 404);
+    }
+
+    await pool.execute(
+      'UPDATE users SET nama = ?, role = ? WHERE id = ?',
+      [nama.trim(), cleanRole, id]
+    );
+
+    const [updated] = await pool.execute(
+      'SELECT id, nama, email, role, created_at FROM users WHERE id = ?',
+      [id]
+    );
+    return ok(res, updated[0], 'Pengguna berhasil diperbarui');
+  } catch (e) {
+    console.error('updateUser error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
+// ============================================================
+// DELETE /users/:id
+// HANYA admin. Tolak 400 jika menghapus akun sendiri.
+// Alihkan kepemilikan resep & koleksi ke admin agar data tidak ikut terhapus
+// oleh ON DELETE CASCADE, lalu hapus refresh_tokens & akun user.
+// ============================================================
+async function deleteUser(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID pengguna tidak valid', 400);
+  }
+
+  if (id === req.user.id) {
+    return err(res, 'Admin tidak dapat menghapus akun miliknya sendiri', 400);
+  }
+
+  try {
+    const [existing] = await pool.execute('SELECT id FROM users WHERE id = ?', [id]);
+    if (existing.length === 0) {
+      return err(res, 'Pengguna tidak ditemukan', 404);
+    }
+
+    await pool.execute('UPDATE recipes SET user_id = ? WHERE user_id = ?', [req.user.id, id]);
+    await pool.execute('UPDATE collections SET user_id = ? WHERE user_id = ?', [req.user.id, id]);
+    await pool.execute('DELETE FROM refresh_tokens WHERE user_id = ?', [id]);
+    await pool.execute('DELETE FROM users WHERE id = ?', [id]);
+
+    return ok(res, null, 'Pengguna berhasil dihapus');
+  } catch (e) {
+    console.error('deleteUser error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getUsers,
   getUserById,
-  createUser
+  createUser,
+  updateUser,
+  deleteUser
 };
