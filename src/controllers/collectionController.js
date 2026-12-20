@@ -207,9 +207,41 @@ async function updateCollection(req, res) {
   }
 }
 
+// ============================================================
+// DELETE /collections/:id
+// Login required, HANYA pemilik. Resep di dalamnya TIDAK ikut terhapus.
+// ============================================================
+async function deleteCollection(req, res) {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return err(res, 'ID koleksi tidak valid', 400);
+  }
+
+  try {
+    const [rows] = await pool.execute(
+      'SELECT id, user_id FROM collections WHERE id = ?',
+      [id]
+    );
+    if (rows.length === 0) {
+      return err(res, 'Koleksi tidak ditemukan', 404);
+    }
+    if (rows[0].user_id !== req.user.id) {
+      return err(res, 'Hanya pemilik koleksi yang dapat menghapusnya', 403);
+    }
+
+    await pool.execute('DELETE FROM collection_recipes WHERE collection_id = ?', [id]);
+    await pool.execute('DELETE FROM collections WHERE id = ?', [id]);
+    return ok(res, null, 'Koleksi berhasil dihapus');
+  } catch (e) {
+    console.error('deleteCollection error:', e);
+    return err(res, 'Terjadi kesalahan server', 500);
+  }
+}
+
 module.exports = {
   getCollections,
   getCollectionById,
   createCollection,
-  updateCollection
+  updateCollection,
+  deleteCollection
 };
