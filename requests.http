@@ -470,3 +470,63 @@ DELETE {{base}}/collections/1
 Authorization: Bearer {{userToken}}
 
 ###
+
+### ============================================================
+### MANAJEMEN PENGGUNA OLEH ADMIN (Minggu 5)
+### ============================================================
+
+### GET /users?q= - Daftar pengguna (khusus admin)
+GET {{base}}/users?q=
+Authorization: Bearer {{adminToken}}
+
+###
+
+### GET /users - Ditolak untuk user biasa (403)
+GET {{base}}/users
+Authorization: Bearer {{userToken}}
+
+###
+
+### GET /users/:id - Detail pengguna (khusus admin)
+GET {{base}}/users/1
+Authorization: Bearer {{adminToken}}
+
+###
+
+### POST /users - Tambah pengguna baru oleh admin (201)
+POST {{base}}/users
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama": "Chef Renatta",
+  "email": "renatta@resepku.com",
+  "password": "password123",
+  "role": "user"
+}
+
+###
+
+### PUT /users/:id - Ubah nama dan role pengguna (khusus admin)
+PUT {{base}}/users/2
+Content-Type: {{contentType}}
+Authorization: Bearer {{adminToken}}
+
+{
+  "nama": "Chef Renatta Moeloek",
+  "role": "admin"
+}
+
+###
+
+### DELETE /users/:id - Coba hapus akun sendiri (harus ditolak 400)
+DELETE {{base}}/users/1
+Authorization: Bearer {{adminToken}}
+
+###
+
+### DELETE /users/:id - Hapus pengguna lain (khusus admin -> 200)
+DELETE {{base}}/users/2
+Authorization: Bearer {{adminToken}}
+
+###
