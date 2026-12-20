@@ -407,3 +407,66 @@ Content-Type: image/jpeg
 ------ResepKuBoundary--
 
 ###
+
+### ============================================================
+### KOLEKSI (Minggu 5)
+### ============================================================
+
+### GET /collections?q= - Daftar koleksi milik sendiri
+GET {{base}}/collections?q=
+Authorization: Bearer {{userToken}}
+
+###
+
+### POST /collections - Buat koleksi baru (201)
+POST {{base}}/collections
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "nama": "Menu Favorit Keluarga",
+  "deskripsi": "Kumpulan masakan harian yang disukai semua"
+}
+
+###
+
+### GET /collections/:id - Detail koleksi + daftar resep
+GET {{base}}/collections/1
+Authorization: Bearer {{userToken}}
+
+###
+
+### PUT /collections/:id - Ubah koleksi milik sendiri
+PUT {{base}}/collections/1
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "nama": "Menu Favorit Mingguan",
+  "deskripsi": "Masakan andalan akhir pekan"
+}
+
+###
+
+### POST /collections/:id/recipes - Simpan resep ke koleksi (201, atau 409 jika sudah ada)
+POST {{base}}/collections/1/recipes
+Content-Type: {{contentType}}
+Authorization: Bearer {{userToken}}
+
+{
+  "recipe_id": 1
+}
+
+###
+
+### DELETE /collections/:id/recipes/:recipeId - Keluarkan resep dari koleksi
+DELETE {{base}}/collections/1/recipes/1
+Authorization: Bearer {{userToken}}
+
+###
+
+### DELETE /collections/:id - Hapus koleksi (resep tidak ikut terhapus)
+DELETE {{base}}/collections/1
+Authorization: Bearer {{userToken}}
+
+###
